@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetaClean Pro | Advanced Metadata Sanitization</title>
+    
+    <!-- FAVICON & LOGO -->
+    <link rel="icon" type="image/x-icon" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- TAILWIND CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#1e293b',
+                        accent: '#10b981',
+                        danger: '#ef4444',
+                        dark: '#0f172a',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.4);
+            --secondary: #1e293b;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --header-h: 80px;
+            
+            /* TYPOGRAPHY STANDARDS */
+            --font-h1: clamp(2.5rem, 8vw, 4.5rem);
+            --font-h2: 2.5rem;
+            --font-h3: 1.75rem;
+            --font-body: 1rem;
+        }
+
+        /* --- STABLE FOUNDATION --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+        
+        html, body { 
+            background: #0f172a !important; 
+            color: #f8fafc !important; 
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+            margin: 0; 
+            padding: 0; 
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- VIEW CONTROL (PREVENTS MERGING) --- */
+        .view { 
+            display: none !important; 
+            opacity: 0; 
+            visibility: hidden;
+            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(20px);
+            width: 100%;
+            flex: 1;
+            position: relative;
+        }
+        .view.active { 
+            display: block !important; 
+            opacity: 1; 
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* --- LAYOUT SYSTEM --- */
+        header { 
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            height: var(--header-h);
+            background: rgba(15, 23, 42, 0.8) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+        }
+        
+        main { 
+            padding-top: var(--header-h); 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+        }
+
+        /* --- BRANDING --- */
+        .logo-text { font-size: 22px !important; font-weight: 900; color: white; letter-spacing: -0.03em; }
+
+        /* --- NAVIGATION --- */
+        .nav-link { 
+            background: transparent !important;
+            border: none !important;
+            color: var(--text-muted); 
+            font-weight: 700; 
+            font-size: 0.875rem;
+            padding: 0.75rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .nav-link:hover { color: white; background: rgba(255,255,255,0.05) !important; }
+        .nav-link.active { 
+            color: var(--primary) !important; 
+            background: rgba(59, 130, 246, 0.1) !important; 
+            box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.2);
+        }
+
+        /* --- COMPONENTS --- */
+        .glass-card { 
+            background: rgba(30, 41, 59, 0.4) !important; 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+            border-radius: 2rem;
+            padding: 3rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover { border-color: rgba(59, 130, 246, 0.3); background: rgba(30, 41, 59, 0.6) !important; transform: translateY(-4px); }
+        
+        .hero-gradient { 
+            background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.15), transparent 50%),
+                        radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.05), transparent 50%) !important; 
+        }
+
+        .upload-zone-active { 
+            border-color: var(--primary) !important; 
+            background: rgba(59, 130, 246, 0.05) !important; 
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.1);
+        }
+        
+        .gradient-text { 
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%); 
+            -webkit-background-clip: text; 
+            background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+        }
+        .gradient-primary {
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-primary {
+            background: var(--primary) !important;
+            color: white !important;
+            font-weight: 800;
+            padding: 1rem 2rem;
+            border-radius: 1.25rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 10px 20px -5px var(--primary-glow);
+            font-size: 0.9375rem;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        .btn-primary:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); box-shadow: 0 20px 30px -10px var(--primary-glow); }
+
+        .tech-icon { font-size: 3.5rem !important; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: grayscale(1) opacity(0.3); }
+        .tech-icon:hover { filter: grayscale(0) opacity(1); transform: scale(1.2) rotate(5deg); }
+
+        .author-social-link {
+            width: 52px; height: 52px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .author-social-link:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-6px) rotate(8deg);
+            border-color: var(--primary);
+            box-shadow: 0 15px 30px -5px var(--primary-glow);
+        }
+
+        /* --- FORMS --- */
+        .toggle-container {
+            position: relative;
+            display: inline-block;
+            width: 56px;
+            height: 32px;
+        }
+        .toggle-input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 32px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 24px; width: 24px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+        .toggle-input:checked + .toggle-slider { background-color: var(--primary); }
+        .toggle-input:checked + .toggle-slider:before { transform: translateX(24px); }
+
+        /* --- MODAL --- */
+        #modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        #modal-overlay.active { display: flex !important; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- FOOTER --- */
+        footer {
+            margin-top: auto;
+            padding: 6rem 0 4rem;
+            background: rgba(15, 23, 42, 0.95);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- CUSTOM SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark); }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; border: 2px solid var(--dark); }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    </style>
+</head>
+
+<body class="hero-gradient">
+
+    <!-- Navigation -->
+    <header>
+        <div class="max-w-7xl mx-auto px-6 w-full flex justify-between items-center">
+            <div class="flex items-center gap-4 cursor-pointer group" onclick="App.switchView('landing')">
+                <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform duration-300">
+                    <img src="logo.png" alt="Logo" class="w-8 h-8 object-contain">
+                </div>
+                <span class="logo-text">MetaClean <span class="text-primary">Pro</span></span>
+            </div>
+            
+            <nav class="hidden lg:flex items-center gap-2 bg-white/5 p-1.5 rounded-2xl border border-white/5">
+                <button class="nav-link active" data-view="landing">Home</button>
+                <button class="nav-link" data-view="extractor">Extractor</button>
+                <button class="nav-link" data-view="remover">Remover</button>
+                <button class="nav-link" data-view="settings">Settings</button>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <button class="hidden sm:block text-xs font-bold text-gray-500 hover:text-white transition-colors tracking-widest uppercase" onclick="App.switchView('settings')">
+                    v1.0.0
+                </button>
+                <button class="btn-primary py-2 px-6 rounded-xl text-sm" onclick="App.switchView('extractor')">
+                    Get Started
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main>
+        
+        <!-- Landing Page View -->
+        <section id="landing-view" class="view active">
+            <!-- Hero -->
+            <div class="relative overflow-hidden py-32 lg:py-48 text-center">
+                <div class="max-w-7xl mx-auto px-6 relative z-10">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black tracking-[0.2em] uppercase mb-12 animate-pulse-slow">
+                        <i class="fas fa-sparkles"></i>
+                        <span>Privacy-First Metadata Scrubber</span>
+                    </div>
+                    <h1 class="text-white font-black leading-[1.05] tracking-tight mb-8" style="font-size: var(--font-h1)">
+                        Protect Your Identity with <br/>
+                        <span class="gradient-primary">Advanced Scrubbing</span>
+                    </h1>
+                    <p class="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-12 leading-relaxed font-medium">
+                        Irreversibly remove hidden metadata from your photos, documents, and PDFs. 
+                        No data collection, no telemetry, fully local processing.
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-6">
+                        <button class="btn-primary px-10 py-5 text-lg" onclick="App.switchView('extractor')">
+                            Start Cleaning Files
+                        </button>
+                        <a href="#features" class="bg-white/5 hover:bg-white/10 text-white font-bold py-5 px-10 rounded-[1.25rem] border border-white/10 transition-all text-lg flex items-center gap-2">
+                            Explore Features
+                            <i class="fas fa-chevron-down text-sm opacity-50"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Background Decoration -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full -z-0">
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px]"></div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div id="features" class="max-w-7xl mx-auto px-6 py-32">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Images -->
+                    <div class="glass-card group">
+                        <div class="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center text-blue-500 mb-8 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+                            <i class="fas fa-image text-3xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-4">Image Sanitization</h3>
+                        <p class="text-gray-400 text-base leading-relaxed font-medium">
+                            Complete removal of EXIF, GPS coordinates, camera model, and device identifiers from JPEG, PNG, and TIFF.
+                        </p>
+                    </div>
+                    <!-- PDF -->
+                    <div class="glass-card group">
+                        <div class="w-16 h-16 bg-red-500/20 rounded-2xl flex items-center justify-center text-red-500 mb-8 group-hover:scale-110 group-hover:-rotate-3 transition-all duration-500">
+                            <i class="fas fa-file-pdf text-3xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-4">PDF Deep Clean</h3>
+                        <p class="text-gray-400 text-base leading-relaxed font-medium">
+                            Removes document properties, author info, creation history, and detects malicious JavaScript or embedded objects.
+                        </p>
+                    </div>
+                    <!-- Office -->
+                    <div class="glass-card group">
+                        <div class="w-16 h-16 bg-accent/20 rounded-2xl flex items-center justify-center text-accent mb-8 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+                            <i class="fas fa-file-word text-3xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-4">Office Security</h3>
+                        <p class="text-gray-400 text-base leading-relaxed font-medium">
+                            Cleanse Word, Excel, and PowerPoint files from tracked changes, revision history, and personal templates.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tech Stack Section -->
+            <div class="py-32 border-t border-white/5 bg-slate-900/20">
+                <div class="max-w-7xl mx-auto px-6">
+                    <div class="text-center mb-24">
+                        <h2 class="text-white font-black tracking-tight mb-4" style="font-size: var(--font-h2)">Built on Modern Stack</h2>
+                        <p class="text-lg text-gray-400 font-medium">Security-focused technologies ensuring local-only processing.</p>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-12">
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-blue-500/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-blue-500/30 transition-all duration-500">
+                                <i class="fab fa-python tech-icon" style="color: #60a5fa; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Python 3.11</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-yellow-500/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-yellow-500/30 transition-all duration-500">
+                                <i class="fas fa-bolt tech-icon" style="color: #fbbf24; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">FastAPI</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-yellow-400/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-yellow-400/30 transition-all duration-500">
+                                <i class="fab fa-js tech-icon" style="color: #fde047; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Modern JS</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-sky-400/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-sky-400/30 transition-all duration-500">
+                                <i class="fas fa-wind tech-icon" style="color: #38bdf8; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Tailwind</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-sky-600/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-sky-600/30 transition-all duration-500">
+                                <i class="fab fa-docker tech-icon" style="color: #0ea5e9; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Docker</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-6 group">
+                            <div class="w-20 h-20 bg-slate-500/5 rounded-3xl flex items-center justify-center border border-white/5 group-hover:border-white/20 transition-all duration-500">
+                                <i class="fas fa-lock tech-icon" style="color: #94a3b8; opacity: 1; filter: none;"></i>
+                            </div>
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Local-Only</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Author Section -->
+            <div class="py-32 border-t border-white/5">
+                <div class="max-w-3xl mx-auto px-6 text-center">
+                    <div class="relative inline-block mb-10">
+                        <div class="w-32 h-32 rounded-[2.5rem] border-4 border-primary/20 p-2 bg-slate-800 overflow-hidden rotate-3 hover:rotate-0 transition-transform duration-500 shadow-2xl">
+                            <img src="pfp.png" alt="Author" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute -bottom-2 -right-2 w-10 h-10 bg-accent rounded-2xl border-4 border-[#0f172a] flex items-center justify-center text-white shadow-lg">
+                            <i class="fas fa-check text-xs"></i>
+                        </div>
+                    </div>
+                    <h2 class="text-white font-black mb-2" style="font-size: 2rem;">Muhammad Haseeb</h2>
+                    <p class="text-primary font-black uppercase tracking-[0.2em] text-[10px] mb-8">Cybersecurity Enthusiast</p>
+                    <p class="text-gray-400 text-lg leading-relaxed mb-12 font-medium">
+                        Passionate about privacy and open-source security tools. MetaClean Pro was built to give users control over their digital footprint without relying on cloud services.
+                    </p>
+                    
+                    <div class="flex justify-center gap-4">
+                        <a href="mailto:mhaseebraja2006@gmail.com@gmail.com" class="author-social-link"><i class="fas fa-envelope text-xl"></i></a>
+                        <a href="https://www.linkedin.com/in/mhaseeb211/" target="_blank" class="author-social-link"><i class="fab fa-linkedin-in text-xl"></i></a>
+                        <a href="https://github.com/mh4s33b" target="_blank" class="author-social-link"><i class="fab fa-github text-xl"></i></a>
+                        <a href="https://medium.com/@mh4s33b" target="_blank" class="author-social-link"><i class="fab fa-medium-m text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Metadata Extractor (Analyze) View -->
+        <section id="extractor-view" class="view">
+            <div class="max-w-5xl mx-auto px-6 py-20">
+                <div class="mb-16 text-center">
+                    <h2 class="text-white font-black tracking-tight mb-4" style="font-size: var(--font-h2)">
+                        Metadata <span class="text-primary">Extractor</span>
+                    </h2>
+                    <p class="text-lg text-gray-400 font-medium">Deep dive into the hidden data within your files.</p>
+                </div>
+
+                <!-- Upload Area -->
+                <div id="upload-zone" class="glass-card group" style="padding: 6rem 2rem; border: 2px dashed rgba(59, 130, 246, 0.2); text-align: center; position: relative; transition: all 0.3s ease;">
+                    <input type="file" id="file-input" multiple accept=".jpg,.jpeg,.png,.pdf,.docx,.xlsx,.pptx" style="position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 20;">
+                    <div style="pointer-events: none;">
+                        <div class="w-24 h-24 bg-primary/10 rounded-3xl flex items-center justify-center text-primary mx-auto mb-8 group-hover:scale-110 group-hover:-rotate-3 transition-all duration-500 border border-primary/20">
+                            <i class="fas fa-cloud-arrow-up text-4xl"></i>
+                        </div>
+                        <h3 class="text-white text-3xl font-black mb-4">Drop Files Here</h3>
+                        <p class="text-lg text-gray-400 mb-10 font-medium">Batch scan images, PDFs, or Office documents</p>
+                        <div class="flex flex-wrap justify-center gap-4 text-[10px] font-black text-gray-500 tracking-[0.2em] uppercase">
+                            <span class="px-4 py-2 bg-white/5 rounded-xl border border-white/5">JPEG</span>
+                            <span class="px-4 py-2 bg-white/5 rounded-xl border border-white/5">PNG</span>
+                            <span class="px-4 py-2 bg-white/5 rounded-xl border border-white/5">PDF</span>
+                            <span class="px-4 py-2 bg-white/5 rounded-xl border border-white/5">OFFICE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing / Results (Dynamic) -->
+                <div id="extractor-results" class="mt-16 hidden">
+                    <!-- Results will be injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Metadata Remover (Scrub) View -->
+        <section id="remover-view" class="view">
+            <div class="max-w-5xl mx-auto px-6 py-20 text-center">
+                <h2 class="text-white font-black tracking-tight mb-4" style="font-size: var(--font-h2)">
+                    Metadata <span class="text-danger">Remover</span>
+                </h2>
+                <p class="text-lg text-gray-400 font-medium mb-16">Permanently sanitize your files for safe sharing.</p>
+                
+                <div id="remover-hub" class="glass-card mx-auto max-w-2xl">
+                    <div class="w-24 h-24 bg-danger/10 rounded-full flex items-center justify-center text-danger mx-auto mb-10 border border-danger/20">
+                        <i class="fas fa-broom text-4xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-white mb-6">Ready to Scrub?</h3>
+                    <p class="text-gray-400 mb-10 font-medium leading-relaxed max-w-md mx-auto">
+                        This process will create copies of your files with all identified metadata removed. Your original files will remain untouched.
+                    </p>
+                    <div id="active-job-info" class="hidden mb-10 p-4 bg-slate-900 rounded-2xl border border-white/5 inline-flex items-center gap-3">
+                        <span class="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center text-primary font-black" id="job-file-count">0</span>
+                        <span class="text-sm font-bold text-gray-400 uppercase tracking-widest">Files queued for scrubbing</span>
+                    </div>
+                    <div class="flex justify-center">
+                        <button id="start-scrub-btn" class="btn-primary bg-danger shadow-danger/20 hover:shadow-danger/40 px-12 py-5 text-lg">
+                            Sanitize All Files
+                        </button>
+                    </div>
+                </div>
+
+                <div id="remover-results" class="mt-16 hidden text-left">
+                    <!-- Scrubbing results list -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings View -->
+        <section id="settings-view" class="view">
+            <div class="max-w-4xl mx-auto px-6 py-20">
+                <div class="mb-16">
+                    <h2 class="text-white font-black tracking-tight mb-4" style="font-size: var(--font-h2)">
+                        <i class="fas fa-cog text-primary mr-4"></i>Application <span class="text-primary">Settings</span>
+                    </h2>
+                    <p class="text-lg text-gray-400 font-medium">Configure your privacy preferences and system behavior.</p>
+                </div>
+                
+                <div class="flex flex-col gap-6">
+                    <!-- Privacy Level -->
+                    <div class="glass-card group" style="padding: 2rem;">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-6">
+                                <div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary border border-white/5 group-hover:bg-primary/20 transition-all duration-300">
+                                    <i class="fas fa-user-shield text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-black text-white mb-1">Privacy Mode</h4>
+                                    <p class="text-sm text-gray-400 font-medium">Enable paranoid settings for maximum security.</p>
+                                </div>
+                            </div>
+                            <label class="toggle-container">
+                                <input type="checkbox" id="privacy-mode-toggle" class="toggle-input" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Retention & Intensity -->
+                    <div class="glass-card" style="padding: 2.5rem;">
+                        <h4 class="text-xl font-black text-white mb-8 flex items-center gap-3">
+                            <i class="fas fa-sliders text-primary"></i>
+                            Processing Policy
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="p-6 bg-slate-900 rounded-2xl border border-white/5 group hover:border-primary/20 transition-all">
+                                <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest block mb-4">Retention Period</span>
+                                <div class="relative">
+                                    <select class="w-full bg-transparent text-white font-black text-lg border-none outline-none appearance-none cursor-pointer">
+                                        <option value="1">1 Hour</option>
+                                        <option value="2" selected>2 Hours</option>
+                                        <option value="24">24 Hours</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down absolute right-0 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none"></i>
+                                </div>
+                            </div>
+                            <div class="p-6 bg-slate-900 rounded-2xl border border-white/5 group hover:border-primary/20 transition-all">
+                                <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest block mb-4">Scrub Intensity</span>
+                                <div class="relative">
+                                    <select class="w-full bg-transparent text-white font-black text-lg border-none outline-none appearance-none cursor-pointer">
+                                        <option value="standard">Standard</option>
+                                        <option value="deep" selected>Deep Scrub</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down absolute right-0 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- About & Actions -->
+                    <div class="glass-card" style="padding: 2.5rem;">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8 pb-8 border-b border-white/5">
+                            <div>
+                                <h4 class="text-xl font-black text-white mb-2">System Status</h4>
+                                <p class="text-sm text-gray-400 font-medium">Version 1.0.0 (Build 20260107)</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button class="px-6 py-2.5 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-black uppercase tracking-widest rounded-xl border border-primary/20 transition-all" onclick="App.checkBackendHealth()">
+                                    Check Health
+                                </button>
+                                <button class="px-6 py-2.5 bg-white/5 hover:bg-white/10 text-gray-400 text-[10px] font-black uppercase tracking-widest rounded-xl border border-white/10 transition-all" onclick="App.showDiagnostics()">
+                                    Diagnostics
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-4">
+                            <button class="text-xs font-black text-primary hover:text-white transition-colors uppercase tracking-widest" onclick="App.showReleaseNotes()">Release Notes</button>
+                            <span class="text-gray-700">•</span>
+                            <a href="https://github.com/qoder/metaclean-pro" target="_blank" class="text-xs font-black text-gray-500 hover:text-white transition-colors uppercase tracking-widest">Source Code</a>
+                        </div>
+                    </div>
+
+                    <!-- Local Audit Log -->
+                    <div class="glass-card" style="padding: 2.5rem;">
+                        <div class="flex justify-between items-center mb-10">
+                            <h4 class="text-xl font-black text-white flex items-center gap-3">
+                                <i class="fas fa-history text-primary"></i>
+                                Local Activity Log
+                            </h4>
+                            <button onclick="App.clearHistory()" class="text-[10px] font-black text-danger hover:text-white transition-colors uppercase tracking-[0.2em] bg-danger/5 hover:bg-danger/20 px-4 py-2 rounded-lg border border-danger/20">
+                                Clear Log
+                            </button>
+                        </div>
+                        <div id="history-container" class="flex flex-col gap-4 max-height-[24rem] overflow-y-auto pr-4 custom-scrollbar">
+                            <!-- History items will be injected here -->
+                            <div class="text-center py-16 bg-slate-900/50 rounded-3xl border border-dashed border-white/5 text-gray-500 font-medium text-sm">
+                                <i class="fas fa-box-open text-3xl mb-4 opacity-20 block"></i>
+                                No recent activity found.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-12">
+                <div class="flex flex-col items-center md:items-start gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
+                        <img src="logo.png" alt="Logo" class="w-6 h-6 object-contain">
+                    </div>
+                        <span class="logo-text text-xl">MetaClean <span class="text-primary">Pro</span></span>
+                    </div>
+                    <p class="text-gray-500 text-sm font-medium max-w-xs text-center md:text-left">
+                        Advanced privacy tools for the modern web. 100% local processing. No cloud, no compromises.
+                    </p>
+                </div>
+                
+                <div class="flex flex-wrap justify-center gap-12 text-[10px] font-black text-gray-500 tracking-[0.2em] uppercase">
+                    <div class="flex flex-col gap-4 items-center md:items-start">
+                        <span class="text-white">Product</span>
+                        <a href="#" class="hover:text-primary transition-colors">Features</a>
+                        <a href="#" class="hover:text-primary transition-colors">Security</a>
+                        <a href="#" class="hover:text-primary transition-colors">API Docs</a>
+                    </div>
+                    <div class="flex flex-col gap-4 items-center md:items-start">
+                        <span class="text-white">Legal</span>
+                        <a href="#" class="hover:text-primary transition-colors">Privacy</a>
+                        <a href="#" class="hover:text-primary transition-colors">Terms</a>
+                        <a href="#" class="hover:text-primary transition-colors">License</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+                <p class="text-[10px] text-gray-600 font-bold uppercase tracking-widest">
+                    © 2026 MetaClean Pro. Built with security by 5UDOCH3F.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notifications (Dynamic) -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2"></div>
+
+    <!-- Modals (Dynamic) -->
+    <div id="modal-overlay">
+        <div id="modal-content" class="glass-card" style="width: 100%; max-width: 640px; padding: 0; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+            <!-- Modal Header -->
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; align-items: center;">
+                <h3 id="modal-title" class="text-white" style="font-size: 1.25rem; font-weight: 700; margin: 0;">Title</h3>
+                <button onclick="Utils.hideModal()" style="background: rgba(255,255,255,0.05); border: none; width: 32px; height: 32px; border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
+                    <i class="fas fa-times" style="font-size: 14px;"></i>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <div id="modal-body" style="padding: 2rem; overflow-y: auto; max-height: 70vh;"></div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="js/utils.js?v=4"></script>
+    <script src="js/metadata.js?v=4"></script>
+    <script src="js/upload.js?v=4"></script>
+    <script src="js/app.js?v=4"></script>
+    <script src="js/footer-modals.js"></script>
+</body>
+</html>
